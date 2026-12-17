@@ -1,0 +1,9 @@
+/target/
+**/*.rs.bk
+.DS_Store
+
+# Local-only test modules that may not be redistributed
+/tests/corpus/private/
+
+# Rendered audio from local runs
+/out/
