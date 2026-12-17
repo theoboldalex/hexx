@@ -1,0 +1,20 @@
+# Where every committed test module came from, and why we may redistribute it (D7).
+# Add one [[module]] entry per file you commit under tests/corpus/ (not under private/
+# or openmpt/, which are git-ignored).
+#
+# [[module]]
+# file = "free/example.xm"            # path under tests/corpus/
+# title = "Example"
+# author = "Name or handle"
+# source = "https://… or 'made for Hexx by …'"
+# licence = "CC0-1.0"                 # SPDX id; must allow redistribution
+# notes = "Anything a tester should know: features it exercises, quirks."
+
+# External sets fetched at test time and never committed.
+[[external]]
+name = "OpenMPT XM player tests"
+fetch = "scripts/fetch-openmpt-tests.sh"
+manifest = "tests/corpus/openmpt-xm.sha256"
+source = "https://wiki.openmpt.org/Development:_Test_Cases/XM"
+licence = "not stated"
+notes = "81 modules, each testing one FT2 playback behaviour. Fetched, not committed, because no licence is given."
