@@ -1,0 +1,5 @@
+[toolchain]
+# Matches GPUI's pinned toolchain; bump together with the GPUI revision.
+channel = "1.100"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

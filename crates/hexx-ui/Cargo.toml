@@ -1,0 +1,11 @@
+[package]
+name = "hexx-ui"
+description = "GPUI views and custom elements for the Hexx editor."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui.workspace = true
