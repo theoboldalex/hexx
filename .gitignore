@@ -4,6 +4,8 @@
 
 # Local-only test modules that may not be redistributed
 /tests/corpus/private/
+# OpenMPT test modules, fetched by scripts/fetch-openmpt-tests.sh
+/tests/corpus/openmpt/
 
 # Rendered audio from local runs
 /out/

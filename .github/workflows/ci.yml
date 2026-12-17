@@ -35,6 +35,18 @@ jobs:
       # Licences must be GPL-3.0-compatible, sources known, no open RustSec advisories (deny.toml).
       - run: cargo deny --locked check
 
+  corpus:
+    name: test corpus
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      # Download OpenMPT's modules once per manifest version, not on every run.
+      - uses: actions/cache@v4
+        with:
+          path: tests/corpus/openmpt
+          key: openmpt-xm-${{ hashFiles('tests/corpus/openmpt-xm.sha256') }}
+      - run: scripts/fetch-openmpt-tests.sh
+
   notices:
     name: third-party notices
     runs-on: ubuntu-22.04
