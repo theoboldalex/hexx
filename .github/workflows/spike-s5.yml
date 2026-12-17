@@ -1,0 +1,41 @@
+# Spike S5 (issue #7): build the encoder crates, including vendored LAME, libvorbis and
+# libopus, on every OS, encode a test tone to each format and decode it back.
+# Throwaway: delete with spikes/s5-encoders/ when Phase 5 starts.
+name: Spike S5 encoders
+
+on:
+  pull_request:
+    paths: ["spikes/s5-encoders/**", ".github/workflows/spike-s5.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  encode:
+    name: S5 encoders (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022, ubuntu-22.04]
+    defaults:
+      run:
+        working-directory: spikes/s5-encoders
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: spikes/s5-encoders
+      - run: cargo run --locked --release -- out
+      - name: Decode every file back (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          for f in out/*; do
+            ffprobe -v error -show_entries stream=codec_name,sample_rate,channels:format=duration -of csv=p=0 "$f" | tr '\n' ' '
+            echo " <- $f"
+            ffmpeg -v error -i "$f" -f null -
+          done

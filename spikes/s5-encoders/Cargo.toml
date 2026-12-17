@@ -1,0 +1,18 @@
+# Throwaway spike S5 (issue #7): proves each encoder crate builds and encodes on our three OSes.
+# Not part of the main workspace; deleted or folded into hexx-export in Phase 5.
+[package]
+name = "s5-encoders"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace]
+
+[dependencies]
+hound = "3.5"
+flacenc = "0.5"
+mp3lame-encoder = "0.3"
+vorbis_rs = "0.5"
+opus = "0.4"
+ogg = "0.9"
