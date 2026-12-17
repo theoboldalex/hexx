@@ -26,6 +26,8 @@ This adds `Signed-off-by: Your Name <you@example.com>`, which must match the com
   cargo test --workspace
   ```
 
+- Adding a dependency? Its licence must be compatible with GPL-3.0-or-later. `cargo deny check` (install with `cargo install --locked cargo-deny`) tells you, and CI runs it too. A new licence goes in both `deny.toml` and `about.toml`.
+
 ## Test modules
 
 Only commit `.xm` or `.mod` files whose licence allows redistribution, and record their source and licence in the corpus provenance file. Keep anything else in a local, untracked folder.
