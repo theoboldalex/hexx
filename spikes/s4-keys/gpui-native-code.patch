@@ -1,0 +1,75 @@
+diff --git a/crates/gpui/src/interactive.rs b/crates/gpui/src/interactive.rs
+index 407505fc..0856ecba 100644
+--- a/crates/gpui/src/interactive.rs
++++ b/crates/gpui/src/interactive.rs
+@@ -23,6 +23,10 @@ pub struct KeyDownEvent {
+     /// The keystroke that was generated.
+     pub keystroke: Keystroke,
+ 
++    /// The platform's code for the physical key, independent of keyboard layout,
++    /// if known: a macOS virtual key code, a Windows scan code or an XKB keycode.
++    pub native_code: Option<u32>,
++
+     /// Whether the key is currently held down.
+     pub is_held: bool,
+ 
+@@ -44,6 +48,9 @@ impl KeyEvent for KeyDownEvent {}
+ pub struct KeyUpEvent {
+     /// The keystroke that was released.
+     pub keystroke: Keystroke,
++
++    /// The platform's code for the physical key; see [`KeyDownEvent::native_code`].
++    pub native_code: Option<u32>,
+ }
+ 
+ impl Sealed for KeyUpEvent {}
+diff --git a/crates/gpui/src/window.rs b/crates/gpui/src/window.rs
+index a5286a1f..56d589a8 100644
+--- a/crates/gpui/src/window.rs
++++ b/crates/gpui/src/window.rs
+@@ -6325,6 +6325,7 @@ impl Window {
+         let result = self.dispatch_event(
+             PlatformInput::KeyDown(KeyDownEvent {
+                 keystroke: keystroke.clone(),
++                native_code: None,
+                 is_held: false,
+                 prefer_character_input: false,
+             }),
+@@ -7242,6 +7243,7 @@ impl Window {
+         'replay: for replay in replays {
+             let event = KeyDownEvent {
+                 keystroke: replay.keystroke.clone(),
++                native_code: None,
+                 is_held: false,
+                 prefer_character_input: true,
+             };
+diff --git a/crates/gpui_platform_macos/src/events.rs b/crates/gpui_platform_macos/src/events.rs
+index 72ff318d..bc59b697 100644
+--- a/crates/gpui_platform_macos/src/events.rs
++++ b/crates/gpui_platform_macos/src/events.rs
+@@ -147,11 +147,13 @@ pub(crate) unsafe fn platform_input_from_native(
+             }
+             NSEventType::KeyDown => Some(PlatformInput::KeyDown(KeyDownEvent {
+                 keystroke: parse_keystroke(native_event),
++                native_code: Some(u32::from(native_event.keyCode())),
+                 is_held: native_event.isARepeat(),
+                 prefer_character_input: false,
+             })),
+             NSEventType::KeyUp => Some(PlatformInput::KeyUp(KeyUpEvent {
+                 keystroke: parse_keystroke(native_event),
++                native_code: Some(u32::from(native_event.keyCode())),
+             })),
+             NSEventType::LeftMouseDown
+             | NSEventType::RightMouseDown
+diff --git a/crates/gpui_platform_macos/src/window.rs b/crates/gpui_platform_macos/src/window.rs
+index 6a190bf4..e6017162 100644
+--- a/crates/gpui_platform_macos/src/window.rs
++++ b/crates/gpui_platform_macos/src/window.rs
+@@ -4100,6 +4100,7 @@ extern "C" fn do_command_by_selector(this: &AnyObject, _: Sel, _: Sel) {
+     if let Some((keystroke, callback)) = keystroke.zip(event_callback.as_mut()) {
+         let handled = (callback)(PlatformInput::KeyDown(KeyDownEvent {
+             keystroke,
++            native_code: None,
+             is_held: false,
+             prefer_character_input: false,
+         }));

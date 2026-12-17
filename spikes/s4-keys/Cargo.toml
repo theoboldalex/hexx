@@ -1,0 +1,16 @@
+# Throwaway spike S4 (issue #8): shows what GPUI reports for each key press, and the
+# active keyboard layout, so we can tell whether physical key positions are available.
+[package]
+name = "s4-keys"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace]
+exclude = ["gpui"]
+
+[dependencies]
+# A local checkout of the pinned GPUI revision (2dabead) with gpui-native-code.patch applied; see docs/spikes/S4-keys.md.
+gpui = { path = "gpui/crates/gpui" }
+gpui_platform = { path = "gpui/crates/gpui_platform", features = ["font-kit", "wayland", "x11", "runtime_shaders"] }
