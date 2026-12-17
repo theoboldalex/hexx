@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Minimum macOS from EXECUTION_PLAN.md D3.
+  MACOSX_DEPLOYMENT_TARGET: "13.0"
+
+jobs:
+  fmt:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo fmt --all --check
+
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS arm64, os: macos-15 }
+          # GitHub's Intel macOS runners are being retired, so cross-compile and lint
+          # the x64 build on Apple silicon (as GPUI's own CI does). Tests don't run here.
+          - { name: macOS x64 (build only), os: macos-15, target: x86_64-apple-darwin }
+          - { name: Windows x64, os: windows-2022 }
+          # Ubuntu 22.04 ships glibc 2.35, our Linux minimum (D3).
+          - { name: Linux x64, os: ubuntu-22.04 }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Linux packages for GPUI
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig-dev libwayland-dev libx11-xcb-dev libxcb-randr0-dev \
+            libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev pkg-config
+      - name: Add cross target
+        if: matrix.target
+        run: rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets ${{ matrix.target && format('--target {0}', matrix.target) || '' }} -- -D warnings
+      - name: Test
+        if: ${{ !matrix.target }}
+        run: cargo test --locked --workspace
