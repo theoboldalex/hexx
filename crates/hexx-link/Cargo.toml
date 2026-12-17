@@ -1,0 +1,10 @@
+[package]
+name = "hexx-link"
+description = "Protocol between the UI and the engine, in-process and over IPC."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]

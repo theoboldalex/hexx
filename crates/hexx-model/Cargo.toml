@@ -1,0 +1,10 @@
+[package]
+name = "hexx-model"
+description = "XM-shaped song model and the Command type for edits and undo."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]

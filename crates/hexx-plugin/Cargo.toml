@@ -1,0 +1,10 @@
+[package]
+name = "hexx-plugin"
+description = "Hexx as a CLAP, VST3 and AUv2 instrument plugin (planned for 1.1)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]

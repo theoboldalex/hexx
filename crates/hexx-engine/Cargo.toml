@@ -1,0 +1,10 @@
+[package]
+name = "hexx-engine"
+description = "FT2 replayer and mixer: no GUI, no I/O, no allocation while rendering."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
