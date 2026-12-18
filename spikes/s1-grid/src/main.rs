@@ -5,6 +5,7 @@
 //!   --all       paint all 32 channels, even those past the window's right edge
 //!   --no-cache  shape every cell's text every frame instead of caching shaped lines
 //!   --font PX   font size (default 12); 6 fits all 32 channels and 64 rows on a laptop screen
+//!   --skip-empty  don't draw empty cells' dots, to measure what they cost
 //!   --empty     draw no grid, only the background and stats (a baseline)
 //!   --on-top    keep the window above others: GPUI stops drawing a covered window
 
@@ -34,6 +35,7 @@ struct Opts {
     on_top: bool,
     empty: bool,
     font_size: f32,
+    skip_empty: bool,
 }
 
 struct State {
@@ -216,6 +218,9 @@ fn paint_grid(
                 break;
             }
             let text = s.pattern[row][c].clone();
+            if s.opts.skip_empty && text.starts_with('.') {
+                continue;
+            }
             let line = if s.opts.cache {
                 s.cache
                     .entry(text.clone())
@@ -351,6 +356,7 @@ fn main() {
         on_top: args.iter().any(|a| a == "--on-top"),
         empty: args.iter().any(|a| a == "--empty"),
         font_size: value("--font", 12.0),
+        skip_empty: args.iter().any(|a| a == "--skip-empty"),
     };
     println!(
         "s1-grid: {}x{} pattern, all={}, cache={}, speed={} rows/frame",
