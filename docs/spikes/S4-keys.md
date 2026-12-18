@@ -61,10 +61,10 @@ The hands-on test was on macOS: the same five physical keys pressed on British a
 
 1. Fork `zed-industries/gpui` and apply the patch for macOS, Windows (keep the extended bit) and Linux (X11 and Wayland). Pin the workspace to the fork. This changes the GPUI source in `deny.toml`'s `allow-git`.
 2. Offer the patch upstream as a PR, and move back to upstream once it lands.
-3. In Phase 1, `hexx-ui` maps `native_code` to a `KeyPosition` enum per OS. Note entry binds to positions. Shortcuts with letters (Cmd-S and so on) keep using `Keystroke`, so they follow the layout as users expect.
+3. In Phase 3 (app shell and pattern editor), `hexx-ui` maps `native_code` to a `KeyPosition` enum per OS. Note entry binds to positions. Shortcuts with letters (Cmd-S and so on) keep using `Keystroke`, so they follow the layout as users expect.
 4. Keep (b) as a fallback when `native_code` is `None`, which only happens for synthetic events: treat `key` as a QWERTY position.
 
-**Not tested:** Windows and Linux. Their code is confirmed by reading the source, not by running it. The fork's CI builds all three, and the hands-on check moves to the start of Phase 1. IMEs (Japanese, Chinese) can route keys through `doCommandBySelector:`, where the patch reports `None`. Phase 1 must decide what the pattern editor does while an IME is active, and the upstream PR should mention this case.
+**Not tested:** Windows and Linux. Their code is confirmed by reading the source, not by running it. The fork's CI builds all three, and the hands-on check moves to Phase 3. IMEs (Japanese, Chinese) can route keys through `doCommandBySelector:`, where the patch reports `None`. Phase 3 must decide what the pattern editor does while an IME is active, and the upstream PR should mention this case.
 
 ## Side finding: the Metal toolchain
 
@@ -74,7 +74,7 @@ On this Mac, Xcode had no Metal shader compiler ("missing Metal Toolchain"). It'
 xcodebuild -downloadComponent MetalToolchain
 ```
 
-The spike builds instead with GPUI's `runtime_shaders` feature, which compiles shaders at startup. CONTRIBUTING.md should list the download as a macOS prerequisite once the app opens a window in Phase 1. CI hasn't built GPUI's renderer yet, since the workspace only depends on `gpui`, so whether the macOS runners have it is unchecked.
+The spike builds instead with GPUI's `runtime_shaders` feature, which compiles shaders at startup. CONTRIBUTING.md should list the download as a macOS prerequisite once the app opens a window in Phase 3. Spike S1's CI later showed GitHub's macOS runners already have it.
 
 ## Reproduce
 
