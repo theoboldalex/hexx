@@ -34,18 +34,20 @@ Every other planned dependency is GPL-compatible: GPUI (Apache-2.0), nih-plug (I
 
 The pitch is "a MilkyTracker replacement that runs and creates `.xm` files", so XM is the core of the product, not an import/export option.
 
-- **The song model mirrors XM exactly.** These are FT2's limits; confirm them against OpenMPT's format notes during implementation:
+- **The song model mirrors XM exactly.** These limits were checked against OpenMPT's XM notes, a third-party XM spec and OpenMPT's 81 XM test files (#23):
 
   | Element | XM limit / contents |
   |---|---|
-  | Channels | up to 32 |
+  | Channels | 1 to 32. FT2 offers only even counts, but files with odd counts load and save unchanged. |
   | Patterns | up to 256, of 1–256 rows each |
-  | Order list | 256 entries, plus a restart position |
+  | Order list | 1 to 256 entries, plus a restart position. An entry may name a pattern the file doesn't contain; it plays as an empty 64-row pattern. |
   | Instruments | 128, each with 16 samples and a 96-note keymap |
-  | Envelopes | volume and panning: up to 12 points, sustain point, loop; plus fadeout and auto-vibrato |
-  | Samples | 8- or 16-bit mono; forward or ping-pong loops; finetune, relative note, panning |
-  | Song settings | linear or Amiga frequency table; starting BPM (32–255) and speed (1–31) |
-  | Pattern data | FT2 effect-column and volume-column semantics |
+  | Envelopes | volume and panning: up to 12 points (values 0–64; ticks 0–255 in FT2, up to 65535 in the file), sustain point, loop; plus fadeout (0–0xFFF) and auto-vibrato |
+  | Samples | 8- or 16-bit mono; forward or ping-pong loops; volume 0–64, finetune (a signed byte, in 1/128 semitones), relative note (−96 to 95), panning |
+  | Song settings | linear or Amiga frequency table; starting BPM (32–255) and speed (1–31). No source states FT2's own BPM maximum; 255 is the most the Fxx effect can set. |
+  | Pattern data | FT2 effect-column and volume-column semantics; effects 0–35 (`0`–`9`, `A`–`Z`); the volume-column byte is kept exactly as stored |
+
+  **Model rule:** where the file format is looser than FT2, the model follows the file, so nothing is lost on save (odd channel counts, envelope ticks above 255). A value with no meaning outside FT2's range, such as volume 70, is rejected by `Song::validate`; each reader decides whether to clamp it with a warning or refuse the file. Names keep the file's raw bytes (often code page 437), minus trailing padding.
 
 - **Saving to `.xm` is lossless, and it is the default Save.** Tests check that:
   - load → save → load gives an identical model for every file in the test corpus;
