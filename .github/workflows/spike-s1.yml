@@ -1,6 +1,6 @@
 # Spike S1 (issue #9): check the pattern-grid benchmark builds on every OS, so it is
 # ready to run by hand on real hardware. CI runners have no GPU, so nothing is measured here.
-# Throwaway: delete with spikes/s1-grid/ when Phase 1 starts.
+# Throwaway: delete with spikes/s1-grid/ once Phase 1's hardware runs are done (docs/spikes/S1-grid.md).
 name: Spike S1 grid
 
 on:

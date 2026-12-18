@@ -2,7 +2,9 @@
 
 **Question:** can GPUI draw a 32-channel × 64-row pattern grid as a custom element smoothly enough? The bar is 120 fps on an M1 Mac, a Windows integrated GPU, and Linux on Intel graphics under Wayland and X11. Can the Linux renderer fall back to OpenGL? (issue #9, ARCHITECTURE §4, D3)
 
-**Recommendation: go with a GPUI custom element.** On this Mac it builds every frame, even with all 2,080 cells on screen, in a little over half the 120 fps budget. It holds the display's 60 fps with no dropped frames. Extrapolating to an M1 lands right at the 120 fps limit in the worst case, so the pass/fail for 120 fps waits on the hardware runs below. The cached-texture fallback isn't needed yet.
+**Recommendation: go with a GPUI custom element.** On this Mac it builds every frame, even with all 2,080 cells on screen, in a little over half the 120 fps budget. It holds the display's 60 fps with no dropped frames. Extrapolating to an M1 lands right at the 120 fps limit in the worst case. No M1, Windows or Linux hardware is available yet, so **the 120 fps check on those machines moves to the start of Phase 1** (below). The cached-texture fallback isn't needed yet.
+
+**Decision (18 December 2026): go, with the hardware runs deferred to Phase 1.**
 
 ## What was tested
 
@@ -46,9 +48,9 @@ GPUI's Linux renderer creates its wgpu instance with **Vulkan or OpenGL** (`gpui
 
 The **Spike S1 grid** workflow builds the spike on `macos-15`, `windows-2022` and `ubuntu-22.04`, and uploads the binaries as artifacts. CI has no GPU, so nothing is measured there. The macOS job also shows CI's runners have the Metal toolchain: the shaders compile at build time, which was S4's open question.
 
-## Still to do: the hardware runs
+## Deferred to Phase 1: the hardware runs
 
-The issue's bar needs machines I don't have. On each one, run for 10 s and record the `SUMMARY` line. Use the binary from the workflow's artifacts, or build it with `cargo build --release` in `spikes/s1-grid`.
+The issue's bar needs machines we don't have yet. Run these when the hardware is available, and at the latest before Phase 1's pattern editor is considered done. Keep `spikes/s1-grid/` and its workflow until then. On each one, run for 10 s and record the `SUMMARY` line. Use the binary from the workflow's artifacts, or build it with `cargo build --release` in `spikes/s1-grid`.
 
 | Machine | Commands |
 |---|---|
@@ -70,6 +72,8 @@ In order of effort:
 3. **Cache each pattern as a texture** (the plan's fallback): redraw only when the pattern changes, and scroll by moving the texture.
 
 ## Changes for ARCHITECTURE and the plan (at Phase 0 close-out, #10)
+
+- Add the hardware runs above to Phase 1's exit criteria, since S1's 120 fps bar wasn't measured on the target machines in Phase 0.
 
 - §4 / D3: record the GL fallback, and decide whether to relax "Vulkan 1.2" once the Linux GL run passes.
 - Note that a covered window gets no frames on macOS, which matters for anything that animates in step with playback.
