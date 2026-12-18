@@ -1,0 +1,46 @@
+# Spike S1 (issue #9): check the pattern-grid benchmark builds on every OS, so it is
+# ready to run by hand on real hardware. CI runners have no GPU, so nothing is measured here.
+# Throwaway: delete with spikes/s1-grid/ when Phase 1 starts.
+name: Spike S1 grid
+
+on:
+  pull_request:
+    paths: ["spikes/s1-grid/**", ".github/workflows/spike-s1.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: S1 grid (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022, ubuntu-22.04]
+    defaults:
+      run:
+        working-directory: spikes/s1-grid
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install GPUI's Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig-dev libwayland-dev libx11-xcb-dev libxcb-randr0-dev \
+            libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev pkg-config
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: spikes/s1-grid
+      - run: cargo build --locked --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s1-grid-${{ matrix.os }}
+          path: |
+            spikes/s1-grid/target/release/s1-grid
+            spikes/s1-grid/target/release/s1-grid.exe
+          if-no-files-found: error

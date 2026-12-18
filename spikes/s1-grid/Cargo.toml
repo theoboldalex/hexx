@@ -1,0 +1,17 @@
+# Throwaway spike S1 (issue #9): how fast GPUI draws a 32-channel x 64-row pattern grid.
+[package]
+name = "s1-grid"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace]
+
+[dependencies]
+# Same pinned revision as the main workspace.
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "2dabeada189d7f84981319a474abd9d747b50a07" }
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "2dabeada189d7f84981319a474abd9d747b50a07", features = ["font-kit", "wayland", "x11"] }
+
+[profile.release]
+debug = 1
