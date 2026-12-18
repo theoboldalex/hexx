@@ -82,7 +82,7 @@ With one line of work, phases run in this order:
 
    **Results** (write-ups in `docs/spikes/`):
    - **S1, go:** a GPUI custom element. The runs on the target hardware are deferred to Phase 3 (D18).
-   - **S4, go:** a small GPUI patch exposing physical key codes, carried in a fork (D17).
+   - **S4, go:** a small GPUI change exposing physical key codes, proposed upstream (D17).
    - **S5, go:** all six formats build and encode on all three OSes (D19).
 
 **Exit criteria:**
@@ -150,14 +150,14 @@ With one line of work, phases run in this order:
 - **`hexx-app` audio and MIDI:**
   - Audio through `cpal` (CoreAudio, WASAPI, ALSA/JACK), with a picker for device and buffer size.
   - MIDI input through `midir`.
-- **GPUI fork (D17):** fork GPUI, apply the S4 patch for macOS, Windows (keeping the extended-key bit) and Linux (X11 and Wayland), pin the workspace to the fork, and offer the patch upstream. Add the fork to `deny.toml`'s `allow-git`, then delete `spikes/s4-keys/`.
+- **Physical keys in GPUI (D17):** move the GPUI pin to a revision with the upstream change, then delete `spikes/s4-keys/`. Only if it isn't merged by then: pin to the open PR's branch, add that source to `deny.toml`'s `allow-git`, and move back once it lands.
 - **Prerequisites:** CONTRIBUTING.md lists the Metal toolchain for macOS builds.
 - **`hexx-ui`:**
   - The window layout from the mockups.
   - The custom pattern-grid element.
   - Transport controls, the header fields (BPM, speed, rows/beat, octave, step), and the order list as a read-only view.
 - **Editing:**
-  - Note entry from the computer keyboard by physical key position (S4): `native_code` maps to a key position per OS. Decide what the pattern editor does while an IME is active.
+  - Note entry from the computer keyboard by physical key position (S4): the physical key from GPUI's API maps to a key position. Decide what the pattern editor does while an IME is active.
   - FT2-style keymap as the default and the Hexx keymap as an option (D9), both as JSON.
   - Edit step and octave.
   - Block select, copy, paste, transpose and interpolate.
@@ -347,7 +347,7 @@ With one line of work, phases run in this order:
 | D14 | Updates and telemetry | An update check that can be turned off. No telemetry or crash reporting. | Default |
 | D15 | Accessibility and localisation | English only. Full keyboard control and contrast-checked themes in v1. Screen-reader support after 1.0. | Default |
 | D16 | MilkyTracker settings import | Not in v1. The manual covers switching. | Default |
-| D17 | Physical keys (S4) | Go: a small GPUI patch adds `native_code` to key events. We carry it in a GPUI fork until upstream takes it. Per-layout keymaps are only the fallback for synthetic events. | Your call on S4 (#19) |
+| D17 | Physical keys (S4) | Go: get physical key codes into GPUI upstream, not a fork. GPUI asks for a discussion before public API changes, and its AI policy needs a person to hold that conversation, so you open the discussion and Claude writes the PR once the API is agreed. Start well before Phase 3. If it isn't merged by Phase 3, pin to the PR's branch as a stopgap. Per-layout keymaps are only the fallback for synthetic events. | Your call on S4 (#19), upstream-first on 18 Dec 2026 |
 | D18 | Pattern grid (S1) | Go: a GPUI custom element. The 120 fps runs on M1, Windows and Linux hardware move to Phase 3's exit criteria, since no such hardware is available yet. | Your call on S1 (#20) |
 | D19 | Bounce encoders (S5) | Go for all six formats with the crates S5 checked; `opusic-sys` replaces the stale `audiopus_sys`. | Your call on S5 (#18) |
 

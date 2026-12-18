@@ -209,9 +209,9 @@ crates/
 
 1. **Replay accuracy edge cases:** FT2 has many documented quirks (OpenMPT's XM test suite exists to catch them). Mitigation: port the replayer rather than reimplement it, and gate CI on the test suite.
 2. **GPUI performance and Linux:** spike S1 found the grid fits the 120 fps budget on an M4 with room to spare, and is estimated to be borderline on an M1 when all 32 × 64 cells are visible. The runs on an M1 at 120 Hz, a Windows integrated GPU and Intel Linux (Wayland, X11, OpenGL) are a Phase 3 exit criterion.
-3. **Physical-key note entry:** GPUI drops the physical key code. Spike S4 showed a small patch exposes it (`native_code` on key events), tested on macOS across British and AZERTY. We carry it in a GPUI fork and offer it upstream; Windows and Linux are untested.
+3. **Physical-key note entry:** GPUI drops the physical key code. Spike S4 showed a small patch exposes it (`native_code` on key events), tested on macOS across British and AZERTY. We're proposing it upstream, starting with a GitHub discussion as GPUI asks for API changes; pinning to the PR's branch is the stopgap if it isn't merged by Phase 3. Windows and Linux are untested.
 4. **Out-of-process plugin editor:** test how it feels in Live and Logic, and whether Logic's sandboxed AU hosting on Apple silicon lets the plugin launch and reach the app.
-5. **GPUI churn:** it is pre-1.0 and crates.io lags far behind main, so pin a git revision. Once the S4 patch lands in our fork, each GPUI update means rebasing it.
+5. **GPUI churn:** it is pre-1.0 and crates.io lags far behind main, so pin a git revision. If we ever have to pin to an unmerged branch, each GPUI update means rebasing it.
 
 **Build order (XM first, because that is the pitch):**
 
