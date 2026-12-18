@@ -80,11 +80,18 @@ With one line of work, phases run in this order:
 
    S2 and S3 are plugin spikes and now open Phase 6.
 
+   **Results** (write-ups in `docs/spikes/`):
+   - **S1, go:** a GPUI custom element. The runs on the target hardware are deferred to Phase 3 (D18).
+   - **S4, go:** a small GPUI patch exposing physical key codes, carried in a fork (D17).
+   - **S5, go:** all six formats build and encode on all three OSes (D19).
+
 **Exit criteria:**
 
 - CI is green on all platforms.
 - S1, S4 and S5 each have a written go/no-go.
 - Any no-go has been written into ARCHITECTURE.md before Phase 3 starts.
+
+**Status: done (18 December 2026).** CI is green on `main`, all three spikes are go, and there were no no-gos. The S1 hardware runs and the S4 checks on Windows and Linux carry over to Phase 3's exit criteria.
 
 ## Phase 1 — XM model and codec (M)
 
@@ -143,12 +150,14 @@ With one line of work, phases run in this order:
 - **`hexx-app` audio and MIDI:**
   - Audio through `cpal` (CoreAudio, WASAPI, ALSA/JACK), with a picker for device and buffer size.
   - MIDI input through `midir`.
+- **GPUI fork (D17):** fork GPUI, apply the S4 patch for macOS, Windows (keeping the extended-key bit) and Linux (X11 and Wayland), pin the workspace to the fork, and offer the patch upstream. Add the fork to `deny.toml`'s `allow-git`, then delete `spikes/s4-keys/`.
+- **Prerequisites:** CONTRIBUTING.md lists the Metal toolchain for macOS builds.
 - **`hexx-ui`:**
   - The window layout from the mockups.
   - The custom pattern-grid element.
   - Transport controls, the header fields (BPM, speed, rows/beat, octave, step), and the order list as a read-only view.
 - **Editing:**
-  - Note entry from the computer keyboard, using S4's result.
+  - Note entry from the computer keyboard by physical key position (S4): `native_code` maps to a key position per OS. Decide what the pattern editor does while an IME is active.
   - FT2-style keymap as the default and the Hexx keymap as an option (D9), both as JSON.
   - Edit step and octave.
   - Block select, copy, paste, transpose and interpolate.
@@ -162,6 +171,8 @@ With one line of work, phases run in this order:
 - On all three OSes, someone can load a corpus song, edit a pattern and save it, and the file reloads identically in MilkyTracker and OpenMPT.
 - In a 10-minute playback test at a 128-sample buffer, the audio thread never misses a deadline.
 - CI publishes alpha builds as unsigned packages. See D4 for opening an unsigned build on macOS.
+- The S1 hardware runs pass (D18): the pattern grid keeps up with the display at 120 Hz on an M1, a Windows integrated GPU, and Intel Linux under Wayland and X11, Linux starts on OpenGL with Vulkan hidden, and the app runs on macOS 13. The commands are in `docs/spikes/S1-grid.md`. Then delete `spikes/s1-grid/` and its workflow.
+- Physical-key note entry is checked by hand on Windows and Linux with a non-QWERTY layout.
 
 ## Phase 5 — Bounce and export (M)
 
@@ -171,7 +182,10 @@ With one line of work, phases run in this order:
 
 - **`hexx-export`:**
   - The `Encoder` trait.
-  - Encoders for WAV, AIFF, FLAC, MP3 (vendored LAME), Ogg Vorbis and Opus.
+  - Encoders for WAV, AIFF, FLAC, MP3 (vendored LAME), Ogg Vorbis and Opus, using the crates S5 checked.
+  - From S5: write the LAME tag for gapless MP3s, set an explicit Vorbis quality, and unit-test our Ogg Opus muxer.
+  - Add LGPL to `deny.toml` and `about.toml` for the MP3 crates, check the notices carry LAME's real licence text, and list CMake as a build prerequisite for libopus.
+  - Delete `spikes/s5-encoders/` and its workflow.
   - `rubato` resampling, TPDF dither, peak normalise, and file names built from a template.
 - **Rendering:**
   - Stems by channel or by instrument, plus the master mix.
@@ -185,6 +199,7 @@ With one line of work, phases run in this order:
 - The stems summed together match the full mix to within −90 dBFS.
 - Every format opens in Logic, Live, Audacity and ffprobe.
 - MP3 files carry ID3 title and artist tags.
+- Format tests compare decoded audio, not file bytes.
 
 ## Phase 4 — MilkyTracker parity (L)
 
@@ -318,7 +333,7 @@ With one line of work, phases run in this order:
 |---|---|---|---|
 | D1 | Team and timeline | You direct and Claude builds. There is no target date; quality comes first. | Your answer |
 | D2 | Plugin in 1.0? | No. 1.0 is the standalone app, and the plugin follows in 1.1. | Your answer |
-| D3 | Minimum OS versions | **macOS 13 Ventura or later** (universal build).<br>**Windows 10 22H2 or later** (x64); **Windows 11** (arm64).<br>**Linux with glibc 2.35 or later** (Ubuntu 22.04, Debian 12, Fedora 36 and newer), with a **Vulkan 1.2** driver.<br>Spike S1 confirms these on real hardware. | You asked me to pick (reasons below) |
+| D3 | Minimum OS versions | **macOS 13 Ventura or later** (universal build).<br>**Windows 10 22H2 or later** (x64); **Windows 11** (arm64).<br>**Linux with glibc 2.35 or later** (Ubuntu 22.04, Debian 12, Fedora 36 and newer), with a **Vulkan 1.2** driver.<br>S1 found GPUI's Linux renderer also accepts OpenGL; we keep Vulkan 1.2 until the Phase 3 hardware runs confirm it (D18). | You asked me to pick (reasons below) |
 | D4 | Code signing | No Apple account for now. macOS builds are ad-hoc signed and not notarised; Windows builds are unsigned. We'll revisit when there's a reason, most likely Logic and the AU in Phase 6. | Your answer |
 | D5 | Contributor terms | DCO sign-off, checked in CI. No CLA. | Your answer |
 | D6 | Hosting and name | GitHub. A first trademark search found no live "HEXX" registration for software (results below). | Your answer + search |
@@ -332,6 +347,9 @@ With one line of work, phases run in this order:
 | D14 | Updates and telemetry | An update check that can be turned off. No telemetry or crash reporting. | Default |
 | D15 | Accessibility and localisation | English only. Full keyboard control and contrast-checked themes in v1. Screen-reader support after 1.0. | Default |
 | D16 | MilkyTracker settings import | Not in v1. The manual covers switching. | Default |
+| D17 | Physical keys (S4) | Go: a small GPUI patch adds `native_code` to key events. We carry it in a GPUI fork until upstream takes it. Per-layout keymaps are only the fallback for synthetic events. | Your call on S4 (#19) |
+| D18 | Pattern grid (S1) | Go: a GPUI custom element. The 120 fps runs on M1, Windows and Linux hardware move to Phase 3's exit criteria, since no such hardware is available yet. | Your call on S1 (#20) |
+| D19 | Bounce encoders (S5) | Go for all six formats with the crates S5 checked; `opusic-sys` replaces the stale `audiopus_sys`. | Your call on S5 (#18) |
 
 Decided earlier in ARCHITECTURE.md:
 
@@ -345,9 +363,9 @@ Decided earlier in ARCHITECTURE.md:
 
 ### Why these minimum OS versions (D3)
 
-- **macOS 13:** this is older than the versions Apple still patches, so studio Macs that people stopped updating can still run Hexx. Metal works the same across these versions. S1 checks that our pinned GPUI revision builds and runs there.
+- **macOS 13:** this is older than the versions Apple still patches, so studio Macs that people stopped updating can still run Hexx. Metal works the same across these versions. We haven't yet run GPUI on macOS 13 itself; that check joins the Phase 3 hardware runs.
 - **Windows 10 22H2:** Microsoft ended Windows 10 support in October 2025, but many musicians' studio PCs still run it, and supporting it costs us almost nothing. Windows on Arm is only practical on Windows 11.
-- **Linux glibc 2.35:** an AppImage runs only on systems whose glibc is the same as, or newer than, the one it was built against. 2.35 covers current Ubuntu LTS, Debian, Fedora and Arch. It leaves out RHEL 8 and its rebuilds (glibc 2.28); I judged those unlikely desktops for a tracker. Vulkan 1.2 is my assumption for GPUI's Linux renderer, and S1 confirms it.
+- **Linux glibc 2.35:** an AppImage runs only on systems whose glibc is the same as, or newer than, the one it was built against. 2.35 covers current Ubuntu LTS, Debian, Fedora and Arch. It leaves out RHEL 8 and its rebuilds (glibc 2.28); I judged those unlikely desktops for a tracker. Vulkan 1.2 was my assumption for GPUI's Linux renderer. S1 found it also accepts OpenGL, so this minimum may relax after the Phase 3 hardware runs.
 
 ### Trademark check (D6)
 

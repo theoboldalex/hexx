@@ -74,16 +74,17 @@ Hexx bounces either the **full mix** or **stems** to common audio formats. Bounc
 
   | Format | Encoder | Notes |
   |---|---|---|
-  | WAV | `hound` (MIT/Apache) | default, 16/24/32f |
+  | WAV | `hound` (Apache-2.0) | default, 16/24/32f |
   | AIFF | own writer (~100 lines) | 16/24-bit, for Logic users |
   | FLAC | `flacenc` (pure Rust) | lossless, smaller stems |
-  | MP3 | LAME (LGPL) via `mp3lame-encoder` | CBR/VBR, ID3 title and artist from song metadata |
-  | Ogg Vorbis | libvorbis (BSD) via `vorbis_rs` | the classic demoscene and game-audio format |
-  | Opus | libopus (BSD) | small files for sharing |
+  | MP3 | LAME (LGPL-2.0-or-later; the crates declare LGPL-3.0) via `mp3lame-encoder` | CBR/VBR, ID3 title and artist from song metadata; write the LAME tag so players trim encoder padding (gapless stems) |
+  | Ogg Vorbis | aoTuV-tuned libvorbis (BSD) via `vorbis_rs` | the classic demoscene and game-audio format; set quality explicitly (the default is about 48 kbps) |
+  | Opus | libopus (BSD) via `opus` and `opusic-sys`, in an Ogg container we write with `ogg` | small files for sharing |
 
   AAC/M4A is left out of v1: the good free encoder (fdk-aac) has a GPL-incompatible licence. It could be added later through each OS's own encoder (macOS AudioToolbox, Windows Media Foundation), which would not work on Linux.
 - **Where it runs:** a bounce dialog in the app runs on a worker thread with progress and cancel, never on the audio thread. The CLI exposes the same thing: `hexx render song.xm --stems channel --format flac,mp3 -o out/`. In plugin mode the DAW's own bounce is used instead.
-- **Encoders are pluggable behind one `Encoder` trait** (write interleaved f32 blocks, then finish), so adding a format means one file. The C libraries (LAME, libvorbis, libopus) are built from vendored source with the `cc` crate, so all three platforms build without system packages.
+- **Encoders are pluggable behind one `Encoder` trait** (write interleaved f32 blocks, then finish), so adding a format means one file. The C libraries are built from vendored source, so all three platforms build without system packages: LAME and libvorbis with the `cc` crate, and libopus with CMake, which is a build prerequisite.
+- **Tests compare decoded audio, not encoded bytes:** FLAC output differs byte-for-byte between OSes even though the audio is identical (spike S5).
 
 ## 4. Cross-platform
 
@@ -98,9 +99,11 @@ Hexx bounces either the **full mix** or **stems** to common audio formats. Bounc
 
 - CI builds and tests all three platforms on every pull request. Settings, themes and keymaps live in each platform's usual config folder.
 - **Where Hexx falls short of MilkyTracker:**
-  - GPUI needs a GPU. On Linux that means Vulkan, with no software fallback. Zed's docs say Vulkan is missing on Linux running on Arm Macs, and the same failure has been reported in some VMs.
+  - GPUI needs a GPU. On Linux its renderer asks for Vulkan or OpenGL (spike S1, from GPUI's source), so OpenGL may cover machines without Vulkan, such as some VMs and Linux on Arm Macs. That is unconfirmed until it runs on real hardware, so the minimum stays at Vulkan 1.2 for now.
   - MilkyTracker uses SDL, so it also runs on Haiku, the BSDs, AmigaOS and others that GPUI doesn't target.
   - We accept both gaps. The engine and the `hexx` CLI still build anywhere Rust does.
+- **Building on macOS** needs Xcode's separate Metal toolchain (`xcodebuild -downloadComponent MetalToolchain`) for GPUI's shaders. GitHub's macOS runners already have it.
+- **GPUI stops drawing a window that is fully covered** (macOS sends it no frames). Anything that must keep running while hidden, such as playback, can't depend on the UI's frames.
 - 1.0 ships unsigned: macOS builds are ad-hoc signed but not notarised (no Apple Developer ID yet), and Windows builds are unsigned. Users open them through Gatekeeper's "Open Anyway" or SmartScreen's warning. Revisit for the plugin, since Logic may refuse an unsigned AU.
 
 ## 5. DAW integration: a plugin, not ReWire
@@ -188,6 +191,7 @@ crates/
 ## 11. UI in GPUI
 
 - **Custom elements:** the pattern grid is a custom `Element` that paints only the visible rows, using shaped lines cached per cell string. A tree of divs would need more than 10,000 nodes. Waveform, envelope, scope and meter views are custom elements too.
+- **Physical keys for notes:** note entry binds to key *positions*, from the platform's physical key code (S4), so the piano layout is the same on QWERTY, AZERTY and every other layout. Shortcuts with letters, such as Cmd-S, follow the layout as users expect.
 - **Keyboard first:** everything is a GPUI action. Key contexts are `PatternEditor`, `OrderList`, `InstrumentList`, `SampleEditor` and `EnvelopeEditor`. Keymaps are JSON, with two presets: *FT2-style* (the default) and *Hexx*.
 - **Themes:** semantic tokens in TOML are loaded into a GPUI `Global`. Every token pair is checked for 4.5:1 contrast. The tokens:
   - surfaces: `bg`, `panel`, `raised`
@@ -204,10 +208,10 @@ crates/
 **Risks:**
 
 1. **Replay accuracy edge cases:** FT2 has many documented quirks (OpenMPT's XM test suite exists to catch them). Mitigation: port the replayer rather than reimplement it, and gate CI on the test suite.
-2. **GPUI on Linux:** test Intel integrated graphics, Wayland and VMs early.
-3. **Physical-key note entry:** this needs scancodes. Check whether GPUI keystrokes expose them; if not, ship keymaps per keyboard layout.
+2. **GPUI performance and Linux:** spike S1 found the grid fits the 120 fps budget on an M4 with room to spare, and is estimated to be borderline on an M1 when all 32 × 64 cells are visible. The runs on an M1 at 120 Hz, a Windows integrated GPU and Intel Linux (Wayland, X11, OpenGL) are a Phase 3 exit criterion.
+3. **Physical-key note entry:** GPUI drops the physical key code. Spike S4 showed a small patch exposes it (`native_code` on key events), tested on macOS across British and AZERTY. We carry it in a GPUI fork and offer it upstream; Windows and Linux are untested.
 4. **Out-of-process plugin editor:** test how it feels in Live and Logic, and whether Logic's sandboxed AU hosting on Apple silicon lets the plugin launch and reach the app.
-5. **GPUI churn:** it is pre-1.0 and crates.io lags far behind main, so pin a git revision.
+5. **GPUI churn:** it is pre-1.0 and crates.io lags far behind main, so pin a git revision. Once the S4 patch lands in our fork, each GPUI update means rebasing it.
 
 **Build order (XM first, because that is the pitch):**
 
