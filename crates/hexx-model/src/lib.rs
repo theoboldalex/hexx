@@ -6,6 +6,9 @@
 
 use std::fmt;
 
+mod command;
+pub use command::{Command, History};
+
 /// Channels in a song. FT2 offers even counts only, but files with odd counts load and save.
 pub const MAX_CHANNELS: u8 = 32;
 pub const MAX_PATTERNS: usize = 256;
