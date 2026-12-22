@@ -590,6 +590,160 @@ fn read_sample(r: &mut Reader, s: &[u8], what: &str) -> Sample {
     }
 }
 
+/// Writes `song` as an XM 1.04 file in the layout FT2 itself writes. Only XM data is
+/// written, never OpenMPT's extensions (D20). Fails if the song is outside XM's limits.
+pub fn write(song: &Song) -> Result<Vec<u8>, hexx_model::LimitError> {
+    song.validate()?;
+    let mut v = Vec::new();
+    let put16 = |v: &mut Vec<u8>, x: u16| v.extend_from_slice(&x.to_le_bytes());
+    let put32 = |v: &mut Vec<u8>, x: u32| v.extend_from_slice(&x.to_le_bytes());
+    let put_name = |v: &mut Vec<u8>, name: &[u8], width: usize| {
+        v.extend_from_slice(name);
+        v.resize(v.len() + width - name.len(), 0);
+    };
+
+    v.extend_from_slice(b"Extended Module: ");
+    put_name(&mut v, song.name.as_bytes(), 20);
+    v.push(0x1A);
+    v.extend_from_slice(b"Hexx                ");
+    put16(&mut v, 0x0104);
+    put32(&mut v, 276); // FT2's header size: the fields below and a full 256-entry order list
+    let linear = u16::from(song.frequency_table == FrequencyTable::Linear);
+    for x in [
+        song.orders.len(),
+        usize::from(song.restart),
+        usize::from(song.channels),
+        song.patterns.len(),
+        song.instruments.len(),
+        usize::from(linear),
+        usize::from(song.speed),
+        usize::from(song.bpm),
+    ] {
+        put16(&mut v, x as u16); // validate keeps every count within u16
+    }
+    put_name(&mut v, &song.orders, 256);
+
+    for pattern in &song.patterns {
+        put32(&mut v, 9);
+        v.push(0);
+        put16(&mut v, pattern.rows);
+        let packed = pack(pattern);
+        put16(&mut v, packed.len() as u16); // at most 256 rows × 32 channels × 6 bytes
+        v.extend_from_slice(&packed);
+    }
+
+    for instrument in &song.instruments {
+        let mut h = [0u8; INSTRUMENT_HEADER];
+        h[..4].copy_from_slice(&(INSTRUMENT_HEADER as u32).to_le_bytes());
+        h[4..4 + instrument.name.as_bytes().len()].copy_from_slice(instrument.name.as_bytes());
+        h[27..29].copy_from_slice(&(instrument.samples.len() as u16).to_le_bytes());
+        h[29..33].copy_from_slice(&(SAMPLE_HEADER as u32).to_le_bytes());
+        h[33..129].copy_from_slice(&instrument.keymap);
+        write_envelope(&mut h, &instrument.volume_envelope, 129, 225, 227, 233);
+        write_envelope(&mut h, &instrument.panning_envelope, 177, 226, 230, 234);
+        let vib = &instrument.vibrato;
+        h[235..239].copy_from_slice(&[vib.waveform, vib.sweep, vib.depth, vib.rate]);
+        h[239..241].copy_from_slice(&instrument.fadeout.to_le_bytes());
+        let midi = &instrument.midi;
+        h[241..243].copy_from_slice(&[u8::from(midi.enabled), midi.channel]);
+        h[243..245].copy_from_slice(&u16::from(midi.program).to_le_bytes());
+        h[245..247].copy_from_slice(&u16::from(midi.bend_range).to_le_bytes());
+        h[247] = u8::from(midi.mute);
+        v.extend_from_slice(&h);
+
+        // All the sample headers, then all the sample data, delta-coded.
+        for s in &instrument.samples {
+            let width = if matches!(s.data, SampleData::Bits16(_)) {
+                2
+            } else {
+                1
+            };
+            let (kind, start, length) = match s.looping {
+                Loop::None => (0, 0, 0),
+                Loop::Forward { start, length } => (1, start, length),
+                Loop::PingPong { start, length } => (2, start, length),
+            };
+            put32(&mut v, s.data.len() as u32 * width);
+            put32(&mut v, start * width);
+            put32(&mut v, length * width);
+            v.extend_from_slice(&[
+                s.volume,
+                s.finetune as u8,
+                kind | if width == 2 { 0x10 } else { 0 },
+            ]);
+            v.extend_from_slice(&[s.panning, s.relative_note as u8, 0]);
+            put_name(&mut v, s.name.as_bytes(), 22);
+        }
+        for s in &instrument.samples {
+            match &s.data {
+                SampleData::Bits8(d) => {
+                    let mut prev = 0i8;
+                    v.extend(
+                        d.iter()
+                            .map(|&x| (x.wrapping_sub(std::mem::replace(&mut prev, x))) as u8),
+                    );
+                }
+                SampleData::Bits16(d) => {
+                    let mut prev = 0i16;
+                    for &x in d {
+                        v.extend_from_slice(
+                            &x.wrapping_sub(std::mem::replace(&mut prev, x))
+                                .to_le_bytes(),
+                        );
+                    }
+                }
+            }
+        }
+    }
+    Ok(v)
+}
+
+/// FT2's pattern packing: a full cell is written as its five bytes; any other cell as a
+/// flag byte (0x80 plus a bit per field present) and the fields it names. An empty
+/// pattern is stored as no data at all.
+fn pack(pattern: &Pattern) -> Vec<u8> {
+    if pattern.cells.iter().all(|c| *c == Cell::default()) {
+        return Vec::new();
+    }
+    let mut out = Vec::with_capacity(pattern.cells.len() * 2);
+    for c in &pattern.cells {
+        let fields = [c.note, c.instrument, c.volume, c.effect, c.param];
+        if fields.iter().all(|&f| f != 0) {
+            out.extend_from_slice(&fields);
+        } else {
+            let flags = fields
+                .iter()
+                .enumerate()
+                .filter(|(_, f)| **f != 0)
+                .fold(0x80, |m, (i, _)| m | 1 << i);
+            out.push(flags);
+            out.extend(fields.iter().filter(|&&f| f != 0));
+        }
+    }
+    out
+}
+
+/// The inverse of [`read_envelope`].
+fn write_envelope(
+    h: &mut [u8],
+    e: &Envelope,
+    points: usize,
+    count: usize,
+    sustain: usize,
+    flags: usize,
+) {
+    for (i, p) in e.points.iter().enumerate() {
+        h[points + i * 4..][..2].copy_from_slice(&p.tick.to_le_bytes());
+        h[points + i * 4 + 2..][..2].copy_from_slice(&u16::from(p.value).to_le_bytes());
+    }
+    h[count] = e.points.len() as u8;
+    let (start, end) = e.loop_points.unwrap_or_default();
+    h[sustain..sustain + 3].copy_from_slice(&[e.sustain.unwrap_or(0), start, end]);
+    h[flags] = u8::from(e.enabled)
+        | u8::from(e.sustain.is_some()) << 1
+        | u8::from(e.loop_points.is_some()) << 2;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -828,6 +982,58 @@ mod tests {
         }
     }
 
+    #[test]
+    fn writes_what_it_reads() {
+        let song = read(&file(|_| {})).unwrap().song;
+        let saved = write(&song).unwrap();
+        assert_eq!(&saved[38..58], b"Hexx                ");
+        assert_eq!(u32_at(&saved, 60), 276, "FT2's header size");
+        let again = read(&saved).unwrap();
+        assert_eq!((again.song, again.warnings), (song, vec![]));
+    }
+
+    #[test]
+    fn packs_like_ft2() {
+        let full = Cell {
+            note: 49,
+            instrument: 1,
+            volume: 0x40,
+            effect: 0x0F,
+            param: 6,
+        };
+        let mut p = Pattern::new(1, 3);
+        p.cells = vec![
+            full,
+            Cell {
+                note: Cell::KEY_OFF,
+                param: 3,
+                ..Cell::default()
+            },
+            Cell::default(),
+        ];
+        assert_eq!(
+            pack(&p),
+            [49, 1, 0x40, 0x0F, 6, 0x80 | 0x01 | 0x10, 97, 3, 0x80]
+        );
+        assert_eq!(
+            pack(&Pattern::new(64, 8)),
+            [],
+            "an empty pattern stores no data"
+        );
+    }
+
+    #[test]
+    fn refuses_songs_outside_xm() {
+        let song = Song {
+            bpm: 20,
+            ..Song::default()
+        };
+        assert_eq!(
+            write(&song).unwrap_err().to_string(),
+            "BPM is 20; allowed: 32..=255"
+        );
+    }
+
     proptest::proptest! {
         #![proptest_config(proptest::prelude::ProptestConfig::with_cases(5000))]
 
@@ -840,7 +1046,9 @@ mod tests {
                 data[at] = byte;
             }
             if let Ok(loaded) = read(&data) {
-                proptest::prop_assert!(loaded.song.validate().is_ok());
+                // Whatever reads is valid, and saves and re-reads unchanged.
+                let again = read(&write(&loaded.song).unwrap()).unwrap();
+                proptest::prop_assert_eq!(again.song, loaded.song);
             }
         }
     }
