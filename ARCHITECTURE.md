@@ -42,7 +42,7 @@ The pitch is "a MilkyTracker replacement that runs and creates `.xm` files", so 
   | Patterns | up to 256, of 1–256 rows each |
   | Order list | 1 to 256 entries, plus a restart position. An entry may name a pattern the file doesn't contain; it plays as an empty 64-row pattern. |
   | Instruments | 128, each with 16 samples and a 96-note keymap |
-  | Envelopes | volume and panning: up to 12 points (values 0–64; ticks 0–255 in FT2, up to 65535 in the file), sustain point, loop; plus fadeout (0–0xFFF) and auto-vibrato |
+  | Envelopes | volume and panning: up to 12 points (values 0–64; ticks 0–255 in FT2, up to 65535 in the file), sustain point, loop; plus fadeout (0–0xFFF in FT2's editor, up to 65535 in the file) and auto-vibrato |
   | Samples | 8- or 16-bit mono; forward or ping-pong loops; volume 0–64, finetune (a signed byte, in 1/128 semitones), relative note (−96 to 95), panning |
   | Song settings | linear or Amiga frequency table; starting BPM (32–255) and speed (1–31). No source states FT2's own BPM maximum; 255 is the most the Fxx effect can set. |
   | Pattern data | FT2 effect-column and volume-column semantics; effects 0–35 (`0`–`9`, `A`–`Z`); the volume-column byte is kept exactly as stored |

@@ -81,7 +81,8 @@ pub struct Instrument {
     pub keymap: [u8; NOTES],
     pub volume_envelope: Envelope,
     pub panning_envelope: Envelope,
-    /// How fast the volume falls after key-off, 0 to 0xFFF.
+    /// How fast the volume falls after key-off. FT2's editor stops at 0xFFF, but files use the
+    /// whole range and players honour it (32768 and up cut the note at once).
     pub fadeout: u16,
     pub vibrato: Vibrato,
     /// FT2's per-instrument MIDI output settings.
@@ -426,7 +427,6 @@ impl Instrument {
         self.panning_envelope
             .validate()
             .map_err(|e| e.within("panning envelope"))?;
-        check("fadeout", self.fadeout, 0..=0xFFF)?;
         check("vibrato waveform", self.vibrato.waveform, 0..=3)?;
         check("vibrato depth", self.vibrato.depth, 0..=15)?;
         check("vibrato rate", self.vibrato.rate, 0..=63)?;
@@ -619,7 +619,6 @@ mod tests {
             error(|s| i(s).keymap[95] = 16),
             "instrument 1, keymap sample"
         );
-        assert_eq!(error(|s| i(s).fadeout = 0x1000), "instrument 1, fadeout");
         assert_eq!(
             error(|s| i(s).vibrato.waveform = 4),
             "instrument 1, vibrato waveform"
