@@ -46,6 +46,11 @@ jobs:
           path: tests/corpus/openmpt
           key: openmpt-xm-${{ hashFiles('tests/corpus/openmpt-xm.sha256') }}
       - run: scripts/fetch-openmpt-tests.sh
+      - uses: Swatinem/rust-cache@v2
+      - name: Read the corpus
+        run: cargo test --locked -p hexx-formats --test xm_corpus
+        env:
+          HEXX_CORPUS: required
 
   notices:
     name: third-party notices

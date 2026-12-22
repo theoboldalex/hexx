@@ -1048,6 +1048,10 @@ version = "0.0.0"
 [[package]]
 name = "hexx-formats"
 version = "0.0.0"
+dependencies = [
+ "hexx-model",
+ "proptest",
+]
 
 [[package]]
 name = "hexx-link"

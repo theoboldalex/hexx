@@ -350,6 +350,7 @@ With one line of work, phases run in this order:
 | D17 | Physical keys (S4) | Go: get physical key codes into GPUI upstream, not a fork. GPUI asks for a discussion before public API changes, and its AI policy needs a person to hold that conversation, so you open the discussion and Claude writes the PR once the API is agreed. Start well before Phase 3. If it isn't merged by Phase 3, pin to the PR's branch as a stopgap. Per-layout keymaps are only the fallback for synthetic events. | Your call on S4 (#19), upstream-first on 18 Dec 2026 |
 | D18 | Pattern grid (S1) | Go: a GPUI custom element. The 120 fps runs on M1, Windows and Linux hardware move to Phase 3's exit criteria, since no such hardware is available yet. | Your call on S1 (#20) |
 | D19 | Bounce encoders (S5) | Go for all six formats with the crates S5 checked; `opusic-sys` replaces the stale `audiopus_sys`. | Your call on S5 (#18) |
+| D20 | OpenMPT-only data in `.xm` files | Not loaded. 11 of OpenMPT's 81 XM tests carry it. The reader reports it, and Hexx warns before a save would drop it. | Your answer when planning Phase 1 |
 
 Decided earlier in ARCHITECTURE.md:
 
