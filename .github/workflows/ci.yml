@@ -51,6 +51,12 @@ jobs:
         run: cargo test --locked -p hexx-formats --test xm_corpus
         env:
           HEXX_CORPUS: required
+      # An independent player must read our saved files as it reads the originals (#27).
+      - name: Check saved files with libopenmpt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libopenmpt-dev
+          scripts/check-libopenmpt.sh
 
   notices:
     name: third-party notices
